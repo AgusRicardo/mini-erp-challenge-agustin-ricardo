@@ -28,7 +28,7 @@ public record PresupuestoDto(
     int Id,
     int Numero,
     DateTime Fecha,
-    int ClienteId,
+    int? ClienteId,
     string ClienteRazonSocial,
     string Estado,
     int ValidezDias,

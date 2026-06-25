@@ -6,7 +6,7 @@ public class Presupuesto
     public int Numero { get; set; }
     public DateTime Fecha { get; set; }
 
-    public int ClienteId { get; set; }
+    public int? ClienteId { get; set; }
     public Cliente? Cliente { get; set; }
 
     public EstadoPresupuesto Estado { get; set; }

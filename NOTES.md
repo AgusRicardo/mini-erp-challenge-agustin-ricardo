@@ -15,7 +15,7 @@ Para resolverlo lo abstraje en un método para resolver el stock y agregué una 
 (Aproveche y realicé un refactor en el service de facturacion para mejorar la legibilidad y performance en loops)
 4. Al facturar no validaba que el presupuesto no estuviese ya facturado.
 Para resolverlo lo abstraje en un método y validé que el estado del presupuesto no sea facturado.
-5. 
+5. No estoy seguro si era un bug pero para corregir los test de FacturacionService tuve que hacer nulleable ClienteId en el modelo de Presupuesto
 
 ## Decisiones del cliente React
 
