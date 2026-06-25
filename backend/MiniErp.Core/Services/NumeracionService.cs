@@ -12,7 +12,7 @@ public class NumeracionService
     public async Task<int> ProximoNumeroPresupuestoAsync()
     {
         // El proximo numero se calcula a partir de la cantidad de presupuestos existentes.
-        var cantidad = await _db.Presupuestos.CountAsync();
+        var cantidad = await _db.Presupuestos.MaxAsync(p => (int?)p.Numero) ?? 0;
         return cantidad + 1;
     }
 

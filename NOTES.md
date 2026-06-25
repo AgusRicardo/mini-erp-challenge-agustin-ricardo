@@ -16,6 +16,8 @@ Para resolverlo lo abstraje en un método para resolver el stock y agregué una 
 4. Al facturar no validaba que el presupuesto no estuviese ya facturado.
 Para resolverlo lo abstraje en un método y validé que el estado del presupuesto no sea facturado.
 5. No estoy seguro si era un bug pero para corregir los test de FacturacionService tuve que hacer nulleable ClienteId en el modelo de Presupuesto
+6. Para determinar el próximo numero del presupuesto se estaba utilizando el método count y a la totalidad de registros se le sumaba 1.
+Para resolverlo utilicé el método max que asegura obtener el registro de mayor numeracion.
 
 ## Decisiones del cliente React
 
