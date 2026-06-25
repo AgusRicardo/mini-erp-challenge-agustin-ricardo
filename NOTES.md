@@ -8,7 +8,8 @@
 
 1. Al intentar obtener el listado de presupuestos estaba filtrando por los que no estén en estado borrador, pero al crealo se inicializaba en ese estado.
 Para resolverlo quite el filtro en la consulta de ef para obtener la totalidad de los presupuestos sin importar su estado.
-2.
+2. No se estaba utilizando la alícuota de iva de cada artículo, sino una tasa fija del 21% para todo el presupuesto.
+Para resolverlo movi el calculo del iva dentro de la iteracion de los articulos para aplicar la alicuota correspondiente en cada caso.
 3.
 
 ## Decisiones del cliente React
