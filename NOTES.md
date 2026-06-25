@@ -6,7 +6,8 @@
 
 <!-- Por cada bug: qué pasaba, por qué pasaba, cómo lo arreglaste. -->
 
-1.
+1. Al intentar obtener el listado de presupuestos estaba filtrando por los que no estén en estado borrador, pero al crealo se inicializaba en ese estado.
+Para resolverlo quite el filtro en la consulta de ef para obtener la totalidad de los presupuestos sin importar su estado.
 2.
 3.
 
