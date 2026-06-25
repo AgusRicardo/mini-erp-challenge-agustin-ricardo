@@ -19,23 +19,55 @@ public class FacturacionService
 
     public async Task<Factura> FacturarAsync(int presupuestoId)
     {
-        var presupuesto = await _db.Presupuestos
-            .Include(p => p.Items)
-            .FirstOrDefaultAsync(p => p.Id == presupuestoId)
-            ?? throw new InvalidOperationException("El presupuesto no existe.");
-
-        var vencimiento = presupuesto.Fecha.AddDays(presupuesto.ValidezDias);
-        if (DateTime.UtcNow > vencimiento)
-            throw new InvalidOperationException("El presupuesto esta vencido y no se puede facturar.");
+        Presupuesto presupuesto = await ObtenerPresupuesto(presupuestoId);
+        ValidarPresupuesto(presupuesto);
 
         foreach (var item in presupuesto.Items)
         {
-            var articulo = await _db.Articulos.FirstAsync(a => a.Id == item.ArticuloId);
-            articulo.StockActual -= item.Cantidad;
+            ResolverStock(item);
         }
 
         var totales = _presupuestos.CalcularTotales(presupuesto);
+        Factura factura = await CrearFactura(presupuesto, totales);
+        ResolverEstadoPresupuesto(presupuesto);
 
+        await _db.SaveChangesAsync();
+        return factura;
+    }
+
+    private async Task<Presupuesto> ObtenerPresupuesto(int presupuestoId)
+    {
+        return await _db.Presupuestos
+                    .Include(p => p.Items)
+                        .ThenInclude(i => i.Articulo)
+                    .FirstOrDefaultAsync(p => p.Id == presupuestoId)
+                    ?? throw new InvalidOperationException("El presupuesto no existe.");
+    }
+
+    private static void ValidarPresupuesto(Presupuesto presupuesto)
+    {
+        var vencimiento = presupuesto.Fecha.AddDays(presupuesto.ValidezDias);
+
+        if (DateTime.UtcNow > vencimiento)
+            throw new InvalidOperationException("El presupuesto esta vencido y no se puede facturar.");
+
+        if (presupuesto.Estado == EstadoPresupuesto.Facturado)
+            throw new InvalidOperationException("El presupuesto ya fue facturado.");
+    }
+
+    private static void ResolverStock(PresupuestoItem item)
+    {
+        if (item.Articulo is null)
+            throw new InvalidOperationException("Articulo no cargado");
+
+        if (item.Articulo.StockActual < item.Cantidad)
+            throw new InvalidOperationException($"Stock insuficiente para el artículo {item.Articulo.Id}");
+
+        item.Articulo.StockActual -= item.Cantidad;
+    }
+
+    private async Task<Factura> CrearFactura(Presupuesto presupuesto, Totales totales)
+    {
         var factura = new Factura
         {
             Numero = await _numeracion.ProximoNumeroFacturaAsync(),
@@ -45,10 +77,10 @@ public class FacturacionService
             Iva = totales.Iva,
             Total = totales.Total
         };
-
-        presupuesto.Estado = EstadoPresupuesto.Facturado;
         _db.Facturas.Add(factura);
-        await _db.SaveChangesAsync();
+
         return factura;
     }
+    private static void ResolverEstadoPresupuesto(Presupuesto presupuesto) 
+        => presupuesto.Estado = EstadoPresupuesto.Facturado;
 }

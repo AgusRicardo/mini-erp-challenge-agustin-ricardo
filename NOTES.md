@@ -10,7 +10,12 @@
 Para resolverlo quite el filtro en la consulta de ef para obtener la totalidad de los presupuestos sin importar su estado.
 2. No se estaba utilizando la alícuota de iva de cada artículo, sino una tasa fija del 21% para todo el presupuesto.
 Para resolverlo movi el calculo del iva dentro de la iteracion de los articulos para aplicar la alicuota correspondiente en cada caso.
-3.
+3. Al facturar descontaba del stock sin validar que hubiese.
+Para resolverlo lo abstraje en un método para resolver el stock y agregué una validacion para contemplar que la cantidad a facturar no sea mayor al stock.
+(Aproveche y realicé un refactor en el service de facturacion para mejorar la legibilidad y performance en loops)
+4. Al facturar no validaba que el presupuesto no estuviese ya facturado.
+Para resolverlo lo abstraje en un método y validé que el estado del presupuesto no sea facturado.
+5. 
 
 ## Decisiones del cliente React
 
