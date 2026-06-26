@@ -40,16 +40,46 @@ public class PresupuestoService
 
     public async Task<Presupuesto> CrearAsync(int clienteId, int validezDias, List<PresupuestoItem> items)
     {
+        ValidacionesPresupuesto(items);
+
+        List<Articulo> articulos = await ObtenerArticulo(items);
+        var dict = articulos.ToDictionary(a => a.Id);
+
         foreach (var item in items)
         {
-            var articulo = await _db.Articulos.FirstOrDefaultAsync(a => a.Id == item.ArticuloId)
-                ?? throw new InvalidOperationException($"El articulo {item.ArticuloId} no existe.");
+            if (!dict.TryGetValue(item.ArticuloId, out var articulo))
+                throw new InvalidOperationException($"El articulo {item.ArticuloId} no existe.");
 
             // Tomamos precio y alicuota actuales del articulo como snapshot.
             item.PrecioUnitario = articulo.PrecioUnitario;
             item.AlicuotaIva = articulo.AlicuotaIva;
         }
 
+        Presupuesto presupuesto = await CrearPresupuesto(clienteId, validezDias, items);
+        await _db.SaveChangesAsync();
+        return presupuesto;
+    }
+
+    private static void ValidacionesPresupuesto(List<PresupuestoItem> items)
+    {
+        if (items.Any(i => i.Cantidad <= 0))
+            throw new InvalidOperationException("Las cantidades deben ser mayores a cero.");
+
+        if (items.Any(i => i.DescuentoPct < 0 || i.DescuentoPct > 100))
+            throw new InvalidOperationException("El descuento debe estar entre 0 y 100.");
+    }
+
+    private async Task<List<Articulo>> ObtenerArticulo(List<PresupuestoItem> items)
+    {
+        var ids = items.Select(i => i.ArticuloId).ToList();
+
+        return await _db.Articulos
+           .Where(a => ids.Contains(a.Id))
+           .ToListAsync();
+    }
+
+    private async Task<Presupuesto> CrearPresupuesto(int clienteId, int validezDias, List<PresupuestoItem> items)
+    {
         var presupuesto = new Presupuesto
         {
             Numero = await _numeracion.ProximoNumeroPresupuestoAsync(),
@@ -61,7 +91,6 @@ public class PresupuestoService
         };
 
         _db.Presupuestos.Add(presupuesto);
-        await _db.SaveChangesAsync();
         return presupuesto;
     }
 

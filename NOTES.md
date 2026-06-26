@@ -18,6 +18,11 @@ Para resolverlo lo abstraje en un método y validé que el estado del presupuest
 5. No estoy seguro si era un bug pero para corregir los test de FacturacionService tuve que hacer nulleable ClienteId en el modelo de Presupuesto
 6. Para determinar el próximo numero del presupuesto se estaba utilizando el método count y a la totalidad de registros se le sumaba 1.
 Para resolverlo utilicé el método max que asegura obtener el registro de mayor numeracion.
+7. No se estaba validando que se estén agregando items al presupuesto.
+Para resolverlo se agregó validacion para que sea mayor a cero.
+8. No se estaba validando el porcentaje de descuento en el presupuesto.
+Para resolverlo se agregó validacion para que esté entre 0 y 100.
+(Además se refacorizó la obtención de articulos para que obtenga toda la metadata en un unico llamado)
 
 ## Decisiones del cliente React
 
