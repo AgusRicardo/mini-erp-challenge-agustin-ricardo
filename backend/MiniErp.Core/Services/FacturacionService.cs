@@ -61,7 +61,7 @@ public class FacturacionService
             throw new InvalidOperationException("Articulo no cargado");
 
         if (item.Articulo.StockActual < item.Cantidad)
-            throw new InvalidOperationException($"Stock insuficiente para el artículo {item.Articulo.Id}");
+            throw new InvalidOperationException($"Stock insuficiente para el artículo {item.Articulo.Descripcion}");
 
         item.Articulo.StockActual -= item.Cantidad;
     }
