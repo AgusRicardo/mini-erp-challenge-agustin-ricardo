@@ -113,4 +113,5 @@ Autenticación y roles: login con roles (admin / vendedor) y protección de ruta
 Paginación y ordenamiento en los listados
 Logging y manejo de errores más robusto (por ejemplo con Serilog y middleware global)
 Infraestructura: docker-compose para levantar backend, frontend y base de datos, y algún CI/CD básico
+Optimización de acceso a datos: incorporar otro ORM como Dapper para consultas complejas, aprovechando vistas, sps o SQL optimizado donde aporte beneficios de rendimiento.
 Documentación y mantenibilidad: algo tipo Storybook para componentes y documentación de la API
