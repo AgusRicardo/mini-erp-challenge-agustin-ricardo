@@ -51,3 +51,12 @@ public record ClienteDto(
     string RazonSocial,
     string Cuit,
     string CondicionIva);
+
+public record TopArticuloDto
+{
+    public int ArticuloId { get; init; }
+    public string Codigo { get; init; } = "";
+    public string Descripcion { get; init; } = "";
+    public int CantidadTotal { get; init; }
+    public decimal MontoFacturado { get; init; }
+}

@@ -5,6 +5,7 @@ interface Props {
   presupuestos: PresupuestoDto[];
   onFacturar: (id: number) => void;
   onEliminar: (id: number) => void;
+  onDuplicar: (id: number) => void;
   facturando: number | null;
 }
 
@@ -12,6 +13,7 @@ export default function PresupuestoTable({
   presupuestos,
   onFacturar,
   onEliminar,
+  onDuplicar,
   facturando,
 }: Props) {
   return (
@@ -44,6 +46,12 @@ export default function PresupuestoTable({
                 disabled={p.estado === "Facturado" || facturando === p.id}
               >
                 {facturando === p.id ? "Facturando..." : "Facturar"}
+              </button>
+              <button
+                className={styles.actionBtn}
+                onClick={() => onDuplicar(p.id)}
+              >
+                Duplicar
               </button>
               <button
                 className={styles.actionBtn}

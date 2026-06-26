@@ -18,3 +18,7 @@ export function crearPresupuesto(
 export function eliminarPresupuesto(id: number): Promise<void> {
   return apiDelete(`/presupuestos/${id}`);
 }
+
+export function duplicarPresupuesto(id: number): Promise<PresupuestoDto> {
+  return apiPost(`/presupuestos/${id}/duplicar`);
+}

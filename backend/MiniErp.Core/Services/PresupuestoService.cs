@@ -113,6 +113,45 @@ public class PresupuestoService
             .ToListAsync();
     }
 
+    public async Task<Presupuesto> DuplicarAsync(int id)
+    {
+        Presupuesto original = await ObtenerPresupuestoOriginal(id);
+        var articulos = await ObtenerArticulo(original.Items);
+        var dict = articulos.ToDictionary(a => a.Id);
+
+        var nuevosItems = new List<PresupuestoItem>();
+        foreach (var item in original.Items)
+        {
+            nuevosItems.Add(CrearPresupuestoItem(item, item.Articulo));
+        }
+
+        var clienteId = original.ClienteId ?? throw new InvalidOperationException("Cliente requerido");
+        Presupuesto presupuesto = await CrearPresupuesto(clienteId, original.ValidezDias, nuevosItems);
+
+        await _db.SaveChangesAsync();
+        return presupuesto;
+    }
+
+    private async Task<Presupuesto> ObtenerPresupuestoOriginal(int id)
+    {
+        return await _db.Presupuestos
+                    .Include(p => p.Items)
+                    .FirstOrDefaultAsync(p => p.Id == id)
+                    ?? throw new InvalidOperationException("El presupuesto no existe.");
+    }
+
+    private static PresupuestoItem CrearPresupuestoItem(PresupuestoItem item, Articulo articulo)
+    {
+        return new PresupuestoItem
+        {
+            ArticuloId = item.ArticuloId,
+            Cantidad = item.Cantidad,
+            DescuentoPct = item.DescuentoPct,
+            PrecioUnitario = articulo.PrecioUnitario,
+            AlicuotaIva = articulo.AlicuotaIva,
+        };
+    }
+
     public async Task EliminarAsync(int id)
     {
         var presupuesto = await _db.Presupuestos.FindAsync(id);

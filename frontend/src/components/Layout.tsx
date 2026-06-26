@@ -9,6 +9,7 @@ export default function Layout() {
         <nav className={styles.nav}>
           <Link to="/">Presupuestos</Link>
           <Link to="/nuevo">Nuevo Presupuesto</Link>
+          <Link to="/reportes/top-articulos">Reporte Top</Link>
         </nav>
       </header>
       <main className={styles.main}>

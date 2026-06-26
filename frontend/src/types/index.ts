@@ -78,3 +78,11 @@ export interface ResultadoTotales {
   iva: number;
   total: number;
 }
+
+export interface TopArticuloDto {
+  articuloId: number;
+  codigo: string;
+  descripcion: string;
+  cantidadTotal: number;
+  montoFacturado: number;
+}

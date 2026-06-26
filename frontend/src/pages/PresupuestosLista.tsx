@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { listarPresupuestos, eliminarPresupuesto } from "../api/presupuestos";
+import { listarPresupuestos, eliminarPresupuesto, duplicarPresupuesto } from "../api/presupuestos";
 import { facturarPresupuesto } from "../api/facturas";
 import type { PresupuestoDto } from "../types";
 import PresupuestoTable from "../components/PresupuestoTable";
@@ -36,6 +36,17 @@ export default function PresupuestosLista() {
     }
   }
 
+  async function handleDuplicar(id: number) {
+    try {
+      await duplicarPresupuesto(id);
+      toast.success("Presupuesto duplicado con éxito");
+      await cargar();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error al duplicar";
+      toast.error(msg);
+    }
+  }
+
   async function handleEliminar(id: number) {
     try {
       await eliminarPresupuesto(id);
@@ -53,6 +64,7 @@ export default function PresupuestosLista() {
         presupuestos={presupuestos}
         onFacturar={handleFacturar}
         onEliminar={handleEliminar}
+        onDuplicar={handleDuplicar}
         facturando={facturando}
       />
     </div>
