@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Select, InputNumber, Table, Button } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
+import type { ColumnsType } from "antd/es/table";
 import toast from "react-hot-toast";
 import { listarClientes } from "../api/clientes";
 import { buscarArticulos } from "../api/articulos";
 import { crearPresupuesto } from "../api/presupuestos";
 import type { ClienteDto, ArticuloDto } from "../types";
 import { CalculadoraPresupuesto } from "../utils/CalculadoraPresupuesto";
-import styles from "./PresupuestoNuevo.module.css";
 
 interface ItemForm {
   articuloId: number;
@@ -21,41 +23,51 @@ interface ItemForm {
 export default function PresupuestoNuevo() {
   const navigate = useNavigate();
   const [clientes, setClientes] = useState<ClienteDto[]>([]);
-  const [clienteId, setClienteId] = useState<number>(0);
+  const [cargandoClientes, setCargandoClientes] = useState(true);
+  const [clienteId, setClienteId] = useState<number | undefined>(undefined);
   const [validezDias, setValidezDias] = useState(15);
   const [items, setItems] = useState<ItemForm[]>([]);
-  const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<ArticuloDto[]>([]);
+  const [searching, setSearching] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [selectKey, setSelectKey] = useState(0);
+  const searchRef = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     listarClientes()
       .then(setClientes)
-      .catch(() => toast.error("Error al cargar clientes"));
+      .catch(() => toast.error("Error al cargar clientes"))
+      .finally(() => setCargandoClientes(false));
   }, []);
 
-  const buscar = useCallback(async () => {
-    if (!busqueda.trim()) {
-      setResultados([]);
-      return;
-    }
-    try {
-      const data = await buscarArticulos(busqueda);
-      setResultados(data);
-    } catch {
-      toast.error("Error al buscar artículos");
-    }
-  }, [busqueda]);
-
   useEffect(() => {
-    const timer = setTimeout(buscar, 300);
-    return () => clearTimeout(timer);
-  }, [buscar]);
+    return () => {
+      if (searchRef.current) clearTimeout(searchRef.current);
+    };
+  }, []);
+
+  function handleSearch(value: string) {
+    if (searchRef.current) clearTimeout(searchRef.current);
+    setResultados([]);
+
+    if (!value.trim()) return;
+
+    searchRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const data = await buscarArticulos(value);
+        setResultados(data);
+      } catch {
+        toast.error("Error al buscar artículos");
+      } finally {
+        setSearching(false);
+      }
+    }, 300);
+  }
 
   function agregarItem(art: ArticuloDto) {
-    if (items.some((i) => i.articuloId === art.id)) return;
-    setItems([
-      ...items,
+    setItems((prev) => [
+      ...prev,
       {
         articuloId: art.id,
         codigo: art.codigo,
@@ -66,24 +78,23 @@ export default function PresupuestoNuevo() {
         alicuotaIva: art.alicuotaIva,
       },
     ]);
-    setBusqueda("");
-    setResultados([]);
+  }
+
+  function quitarItem(articuloId: number) {
+    setItems((prev) => prev.filter((i) => i.articuloId !== articuloId));
   }
 
   function actualizarItem(
     articuloId: number,
-    campo: keyof ItemForm,
-    valor: number,
+    campo: "cantidad" | "descuentoPct",
+    valor: number | null,
   ) {
-    setItems(
-      items.map((i) =>
+    if (valor === null) return;
+    setItems((prev) =>
+      prev.map((i) =>
         i.articuloId === articuloId ? { ...i, [campo]: valor } : i,
       ),
     );
-  }
-
-  function quitarItem(articuloId: number) {
-    setItems(items.filter((i) => i.articuloId !== articuloId));
   }
 
   const totales = CalculadoraPresupuesto.calcularTotales(
@@ -95,10 +106,8 @@ export default function PresupuestoNuevo() {
     })),
   );
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (clienteId <= 0) {
+  async function handleSubmit() {
+    if (!clienteId || clienteId <= 0) {
       toast.error("Debe seleccionar un cliente.");
       return;
     }
@@ -118,6 +127,7 @@ export default function PresupuestoNuevo() {
           descuentoPct: i.descuentoPct,
         })),
       });
+      toast.success("Presupuesto creado con éxito");
       navigate("/");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error al crear";
@@ -127,148 +137,168 @@ export default function PresupuestoNuevo() {
     }
   }
 
+  const itemColumns: ColumnsType<ItemForm> = [
+    { title: "Código", dataIndex: "codigo", key: "codigo" },
+    { title: "Descripción", dataIndex: "descripcion", key: "descripcion" },
+    {
+      title: "Cantidad",
+      key: "cantidad",
+      width: 100,
+      render: (_, record) => (
+        <InputNumber
+          min={1}
+          value={record.cantidad}
+          onChange={(v) => actualizarItem(record.articuloId, "cantidad", v)}
+        />
+      ),
+    },
+    {
+      title: "Precio Unit.",
+      key: "precioUnitario",
+      render: (_, record) => `$${record.precioUnitario.toFixed(2)}`,
+    },
+    {
+      title: "Dto. %",
+      key: "descuentoPct",
+      width: 100,
+      render: (_, record) => (
+        <InputNumber
+          min={0}
+          max={100}
+          value={record.descuentoPct}
+          onChange={(v) => actualizarItem(record.articuloId, "descuentoPct", v)}
+        />
+      ),
+    },
+    {
+      title: "IVA %",
+      key: "alicuotaIva",
+      render: (_, record) => `${record.alicuotaIva}%`,
+    },
+    {
+      title: "Subtotal",
+      key: "subtotal",
+      render: (_, record) =>
+        `$${CalculadoraPresupuesto.calcularLinea(
+          record.cantidad,
+          record.precioUnitario,
+          record.descuentoPct,
+          record.alicuotaIva,
+        ).subtotalLinea.toFixed(2)}`,
+    },
+    {
+      title: "",
+      key: "accion",
+      width: 60,
+      render: (_, record) => (
+        <Button
+          type="text"
+          danger
+          icon={<DeleteOutlined />}
+          onClick={() => quitarItem(record.articuloId)}
+        />
+      ),
+    },
+  ];
+
   return (
     <div>
       <h2>Nuevo Presupuesto</h2>
-      <form onSubmit={handleSubmit}>
-        <div className={styles.formGroup}>
-          <label>Cliente: </label>
-          <select
-            value={clienteId}
-            onChange={(e) => setClienteId(Number(e.target.value))}
-          >
-            <option value={0}>Seleccionar...</option>
-            {clientes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.razonSocial}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <div className={styles.formGroup}>
-          <label>Validez (días): </label>
-          <input
-            type="number"
-            min={1}
-            value={validezDias}
-            onChange={(e) => setValidezDias(Number(e.target.value))}
+      <div style={{ marginBottom: 16 }}>
+        <label style={{ marginRight: 8 }}>Cliente:</label>
+        <Select
+          showSearch={{
+            filterOption: (input, option) =>
+              (option?.label as string)?.toLowerCase().includes(input.toLowerCase()),
+          }}
+          placeholder="Seleccionar cliente..."
+          loading={cargandoClientes}
+          value={clienteId}
+          onChange={setClienteId}
+          options={clientes.map((c) => ({
+            value: c.id,
+            label: c.razonSocial,
+          }))}
+          style={{ minWidth: 300 }}
+        />
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <label style={{ marginRight: 8 }}>Validez (días):</label>
+        <InputNumber
+          min={1}
+          value={validezDias}
+          onChange={(v) => v !== null && setValidezDias(v)}
+        />
+      </div>
+
+      <fieldset style={{ marginBottom: 16, padding: 12 }}>
+        <legend>Artículos</legend>
+
+        <div style={{ marginBottom: 12 }}>
+          <Select
+            key={selectKey}
+            showSearch={{
+              onSearch: handleSearch,
+              filterOption: false,
+            }}
+            placeholder="Buscar por código o descripción..."
+            loading={searching}
+            notFoundContent={
+              resultados.length === 0 && searching ? "Buscando..." : null
+            }
+            options={resultados.map((a) => ({
+              value: a.id,
+              label: `${a.codigo} - ${a.descripcion} ($${a.precioUnitario.toFixed(2)}, stock: ${a.stockActual})`,
+            }))}
+            onSelect={(value) => {
+              const art = resultados.find((a) => a.id === value);
+              if (!art) return;
+              if (items.some((i) => i.articuloId === art.id)) {
+                toast.error("Artículo ya agregado");
+              } else {
+                agregarItem(art);
+              }
+              setResultados([]);
+              setSelectKey((k) => k + 1);
+            }}
+            style={{ width: 500 }}
           />
         </div>
 
-        <fieldset className={styles.fieldset}>
-          <legend>Artículos</legend>
-          <div className={styles.searchRow}>
-            <input
-              type="text"
-              placeholder="Buscar por código o descripción..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className={styles.searchInput}
-            />
-            {resultados.length > 0 && (
-              <ul className={styles.searchResults}>
-                {resultados.map((a) => (
-                  <li
-                    key={a.id}
-                    onClick={() => agregarItem(a)}
-                    className={styles.resultItem}
-                  >
-                    {a.codigo} - {a.descripcion} (${a.precioUnitario.toFixed(2)}, stock: {a.stockActual})
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        {items.length > 0 && (
+          <Table
+            dataSource={items}
+            columns={itemColumns}
+            rowKey="articuloId"
+            pagination={false}
+            size="small"
+          />
+        )}
 
-          {items.length > 0 && (
-            <table className={styles.itemsTable}>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Precio Unit.</th>
-                  <th>Dto. %</th>
-                  <th>IVA %</th>
-                  <th>Subtotal</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.articuloId}>
-                    <td>{i.codigo}</td>
-                    <td>{i.descripcion}</td>
-                    <td>
-                      <input
-                        type="number"
-                        min={1}
-                        value={i.cantidad}
-                        onChange={(e) =>
-                          actualizarItem(
-                            i.articuloId,
-                            "cantidad",
-                            Number(e.target.value),
-                          )
-                        }
-                        className={styles.numberInput}
-                      />
-                    </td>
-                    <td>${i.precioUnitario.toFixed(2)}</td>
-                    <td>
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={i.descuentoPct}
-                        onChange={(e) =>
-                          actualizarItem(
-                            i.articuloId,
-                            "descuentoPct",
-                            Number(e.target.value),
-                          )
-                        }
-                        className={styles.numberInput}
-                      />
-                    </td>
-                    <td>{i.alicuotaIva}%</td>
-                    <td>
-                      $
-                      {CalculadoraPresupuesto.calcularLinea(
-                        i.cantidad,
-                        i.precioUnitario,
-                        i.descuentoPct,
-                        i.alicuotaIva,
-                      ).subtotalLinea.toFixed(2)}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => quitarItem(i.articuloId)}
-                      >
-                        Quitar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          <div className={styles.totals}>
+        <div
+          style={{
+            marginTop: 12,
+            textAlign: "right",
+            fontSize: 16,
+          }}
+        >
+          <div>
             <strong>Subtotal:</strong> ${totales.subtotal.toFixed(2)}
-            <br />
+          </div>
+          <div>
             <strong>IVA:</strong> ${totales.iva.toFixed(2)}
-            <br />
+          </div>
+          <div>
             <strong>Total:</strong> ${totales.total.toFixed(2)}
           </div>
-        </fieldset>
+        </div>
+      </fieldset>
 
-        <button type="submit" disabled={enviando}>
-          {enviando ? "Creando..." : "Crear Presupuesto"}
-        </button>
-      </form>
+      <Button type="primary" onClick={handleSubmit} loading={enviando}>
+        {enviando ? "Creando..." : "Crear Presupuesto"}
+      </Button>
     </div>
   );
 }
