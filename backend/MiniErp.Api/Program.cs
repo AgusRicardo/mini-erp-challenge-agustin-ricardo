@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using MiniErp.Core.Data;
 using MiniErp.Core.Services;
@@ -12,6 +13,7 @@ builder.Services.AddScoped<PresupuestoService>();
 builder.Services.AddScoped<FacturacionService>();
 builder.Services.AddScoped<ReportesService>();
 
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
