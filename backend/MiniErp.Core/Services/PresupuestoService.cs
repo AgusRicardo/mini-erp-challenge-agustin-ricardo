@@ -122,7 +122,9 @@ public class PresupuestoService
         var nuevosItems = new List<PresupuestoItem>();
         foreach (var item in original.Items)
         {
-            nuevosItems.Add(CrearPresupuestoItem(item, item.Articulo));
+            if (!dict.TryGetValue(item.ArticuloId, out var articulo))
+                throw new InvalidOperationException($"El articulo {item.Articulo.Descripcion} no existe.");
+            nuevosItems.Add(CrearPresupuestoItem(item, articulo));
         }
 
         var clienteId = original.ClienteId ?? throw new InvalidOperationException("Cliente requerido");
